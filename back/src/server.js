@@ -19,10 +19,18 @@ const PORT = process.env.PORT || 3000
 
 const origensPermitidas = (
   process.env.FRONTEND_URL || 'http://localhost:5173'
-).split(',').map(origem => origem.trim())
+)
+  .split(',')
+  .map(origem => origem.trim())
+  .filter(Boolean)
 
+// Desativar identificação do Express
+app.disable('x-powered-by')
+
+// Cabeçalhos de segurança
 app.use(helmet())
 
+// Configuração CORS
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || origensPermitidas.includes(origin)) {
@@ -35,8 +43,10 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }))
 
+// Limite de tamanho do JSON
 app.use(express.json({ limit: '10kb' }))
 
+// Limite de tentativas de login
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -47,6 +57,7 @@ const loginLimiter = rateLimit({
   }
 })
 
+// Limite de cadastros
 const cadastroLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -57,16 +68,31 @@ const cadastroLimiter = rateLimit({
   }
 })
 
+// Limite de consultas de horários
+const consultaLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    mensagem: 'Muitas consultas. Tente novamente mais tarde.'
+  }
+})
+
+// Aplicar limites nas rotas públicas
 app.post('/auth/login', loginLimiter)
 app.post('/clientes', cadastroLimiter)
 app.post('/agendamentos', cadastroLimiter)
+app.get('/horarios-disponiveis', consultaLimiter)
 
+// Rota inicial
 app.get('/', (req, res) => {
-  res.json({
+  return res.status(200).json({
     mensagem: 'Backend Pabst Nails funcionando!'
   })
 })
 
+// Conectar rotas
 app.use('/servicos', servicosRoutes)
 app.use('/clientes', clientesRoutes)
 app.use('/agendamentos', agendamentosRoutes)
@@ -75,13 +101,19 @@ app.use('/disponibilidade', disponibilidadeRoutes)
 app.use('/horarios-bloqueados', horariosBloqueadosRoutes)
 app.use('/horarios-disponiveis', horariosDisponiveisRoutes)
 
+// Rota não encontrada
 app.use((req, res) => {
   return res.status(404).json({
     mensagem: 'Rota não encontrada'
   })
 })
 
+// Tratamento global de erros
 app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error)
+  }
+
   if (error.message === 'ORIGEM_NAO_PERMITIDA') {
     return res.status(403).json({
       mensagem: 'Origem não permitida'
@@ -100,13 +132,14 @@ app.use((error, req, res, next) => {
     })
   }
 
-  console.error(error)
+  console.error('Erro no servidor:', error)
 
   return res.status(500).json({
     mensagem: 'Erro interno do servidor'
   })
 })
 
+// Iniciar servidor
 app.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`)
 })
