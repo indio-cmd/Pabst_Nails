@@ -82,7 +82,7 @@ export default function HomePage() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">02 — CUIDADO PARA VOCÊ</p>
-              <h2>Encontre seu <em>ritual.</em></h2>
+              <h2>Nossos <em>Serviços.</em></h2>
             </div>
             <Link className="text-link" to="/servicos">Ver todos os serviços <ArrowRight size={16} /></Link>
           </div>
