@@ -182,3 +182,248 @@
     border-right-color: var(--border);
   }
 }
+
+
+.manual-availability {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.manual-time-card {
+  background: #fffafa;
+  border: 1px solid #f0dce1;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.manual-time-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #a65b75;
+  margin-bottom: 24px;
+}
+
+.manual-time-card-heading h2,
+.manual-time-list-heading h2 {
+  margin: 0;
+  color: #42323a;
+}
+
+.manual-time-card-heading p {
+  margin: 5px 0 0;
+  color: #83747a;
+  font-size: 14px;
+}
+
+.manual-time-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.manual-time-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #59434d;
+}
+
+.manual-time-form input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #ead5dc;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: white;
+  color: #49343e;
+}
+
+.manual-time-form input:focus {
+  outline: 2px solid #dca9ba;
+  outline-offset: 2px;
+}
+
+.manual-time-form button {
+  min-height: 46px;
+}
+
+.manual-time-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.manual-time-count {
+  background: #f9e9ee;
+  color: #a05270;
+  border-radius: 30px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.manual-time-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.manual-time-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 20px;
+  border: 1px solid #efdee3;
+  border-radius: 14px;
+  background: white;
+}
+
+.manual-time-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.manual-time-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #fbedf1;
+  color: #a65b75;
+}
+
+.manual-time-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.manual-time-info strong {
+  font-size: 18px;
+  color: #49343e;
+}
+
+.manual-time-info div span {
+  font-size: 12px;
+  color: #928087;
+}
+
+@media (max-width: 700px) {
+  .manual-time-form {
+    grid-template-columns: 1fr;
+  }
+
+  .manual-time-list-heading {
+    align-items: flex-start;
+  }
+
+  .manual-time-item {
+    padding: 14px;
+  }
+}
+
+
+/* Seleção múltipla de serviços */
+
+.booking-service-option {
+  cursor: pointer;
+}
+
+.booking-service-option input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.booking-service-check {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d9bdc7;
+  border-radius: 6px;
+  color: transparent;
+  background: #fff;
+  transition: 0.2s ease;
+}
+
+.booking-service-option.selected .booking-service-check {
+  background: #a65b75;
+  border-color: #a65b75;
+  color: #fff;
+}
+
+.booking-service-option input[type="checkbox"]:focus-visible + .booking-service-check {
+  outline: 2px solid #a65b75;
+  outline-offset: 3px;
+}
+
+.booking-selection-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 12px;
+  background: #fff4f6;
+}
+
+.booking-selection-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.booking-selection-summary span {
+  font-size: 12px;
+  color: #88747d;
+}
+
+.booking-selection-summary strong {
+  font-size: 15px;
+  color: #684454;
+}
+
+.booking-aside-service {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.booking-aside-service small {
+  color: #8e7e85;
+  font-size: 12px;
+}
+
+.booking-aside-total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #eadce1;
+}
+
+.booking-aside-total span {
+  color: #88747d;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .booking-selection-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

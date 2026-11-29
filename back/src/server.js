@@ -12,6 +12,7 @@ import authRoutes from './routes/authRoutes.js'
 import disponibilidadeRoutes from './routes/disponibilidadeRoutes.js'
 import horariosBloqueadosRoutes from './routes/horariosBloqueadosRoutes.js'
 import horariosDisponiveisRoutes from './routes/horariosDisponiveisRoutes.js'
+import horariosAtendimentoRoutes from './routes/horariosAtendimentoRoutes.js'
 
 const app = express()
 
@@ -100,6 +101,7 @@ app.use('/auth', authRoutes)
 app.use('/disponibilidade', disponibilidadeRoutes)
 app.use('/horarios-bloqueados', horariosBloqueadosRoutes)
 app.use('/horarios-disponiveis', horariosDisponiveisRoutes)
+app.use('/horarios-atendimento', horariosAtendimentoRoutes)
 
 // Rota não encontrada
 app.use((req, res) => {

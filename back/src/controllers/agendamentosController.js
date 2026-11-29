@@ -34,17 +34,51 @@ export async function cadastrarAgendamento(req, res) {
       })
     }
 
-    const { cliente_id, servico_id, data, horario } = req.body
+    const {
+      cliente_id,
+      servico_ids,
+      servico_id,
+      data,
+      horario
+    } = req.body
 
-    if (!cliente_id || !servico_id || !data || !horario) {
+    // Aceitar lista de serviços ou um único serviço antigo
+    if (servico_ids !== undefined && servico_id !== undefined) {
       return res.status(400).json({
-        mensagem: 'Preencha todos os campos'
+        mensagem: 'Envie servico_ids ou servico_id, não ambos'
       })
     }
 
-    if (!uuidValido(cliente_id) || !uuidValido(servico_id)) {
+    const listaServicos = servico_ids !== undefined
+      ? servico_ids
+      : servico_id !== undefined
+        ? [servico_id]
+        : []
+
+    if (!cliente_id || !data || !horario || listaServicos.length === 0) {
       return res.status(400).json({
-        mensagem: 'ID da cliente ou do serviço inválido'
+        mensagem: 'Preencha todos os campos e selecione pelo menos um serviço'
+      })
+    }
+
+    if (!uuidValido(cliente_id)) {
+      return res.status(400).json({
+        mensagem: 'ID da cliente inválido'
+      })
+    }
+
+    if (
+      !Array.isArray(listaServicos) ||
+      listaServicos.some(id => !uuidValido(id))
+    ) {
+      return res.status(400).json({
+        mensagem: 'Um ou mais IDs de serviços são inválidos'
+      })
+    }
+
+    if (new Set(listaServicos).size !== listaServicos.length) {
+      return res.status(400).json({
+        mensagem: 'Não é permitido selecionar o mesmo serviço duas vezes'
       })
     }
 
@@ -62,7 +96,7 @@ export async function cadastrarAgendamento(req, res) {
 
     const agendamento = await criarAgendamento({
       cliente_id,
-      servico_id,
+      servico_ids: listaServicos,
       data,
       horario
     })
@@ -89,19 +123,34 @@ export async function cadastrarAgendamento(req, res) {
 
     if (error.message === 'SERVICO_NAO_DISPONIVEL') {
       return res.status(400).json({
-        mensagem: 'Serviço não encontrado ou inativo'
+        mensagem: 'Um ou mais serviços não estão disponíveis'
+      })
+    }
+
+    if (error.message === 'SERVICOS_DUPLICADOS') {
+      return res.status(400).json({
+        mensagem: 'Não é permitido selecionar o mesmo serviço duas vezes'
+      })
+    }
+
+    if (
+      error.message === 'SERVICOS_INVALIDOS' ||
+      error.message === 'DADOS_OBRIGATORIOS'
+    ) {
+      return res.status(400).json({
+        mensagem: 'Os dados do agendamento são inválidos'
+      })
+    }
+
+    if (error.message === 'DATA_PASSADA') {
+      return res.status(400).json({
+        mensagem: 'Não é possível agendar em uma data passada'
       })
     }
 
     if (error.message === 'HORARIO_PASSADO') {
-  return res.status(400).json({
-    mensagem: 'Esse horário já passou'
-  })
-}
-  
-    if (error.message === 'DATA_PASSADA') {
       return res.status(400).json({
-        mensagem: 'Não é possível agendar em uma data passada'
+        mensagem: 'Esse horário já passou'
       })
     }
 
@@ -119,7 +168,13 @@ export async function cadastrarAgendamento(req, res) {
 
     if (error.message === 'DURACAO_INVALIDA') {
       return res.status(400).json({
-        mensagem: 'A duração do serviço está inválida'
+        mensagem: 'A duração de um dos serviços está inválida'
+      })
+    }
+
+    if (error.message === 'DURACAO_AGENDAMENTO_INVALIDA') {
+      return res.status(500).json({
+        mensagem: 'Não foi possível validar a duração dos agendamentos existentes'
       })
     }
 

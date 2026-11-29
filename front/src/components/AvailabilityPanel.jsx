@@ -1,80 +1,270 @@
+
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Clock3, Save } from 'lucide-react'
-import { getAvailability, updateAvailability } from '../api/adminApi.js'
+import { CalendarDays, Clock3, Plus, Trash2 } from 'lucide-react'
+
+import {
+  getScheduledTimes,
+  createScheduledTime,
+  deleteScheduledTime
+} from '../api/adminApi.js'
+
 import { getApiError } from '../api/client.js'
 import LoadingState from './LoadingState.jsx'
 import StatusMessage from './StatusMessage.jsx'
 
-const DAYS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']
+function obterDataAtual() {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date())
+
+  const pegar = (nome) =>
+    partes.find(parte => parte.type === nome).value
+
+  return `${pegar('year')}-${pegar('month')}-${pegar('day')}`
+}
+
+function formatarData(data) {
+  const [ano, mes, dia] = data.split('-')
+  return `${dia}/${mes}/${ano}`
+}
 
 export default function AvailabilityPanel() {
-  const [availability, setAvailability] = useState([])
+  const [selectedDate, setSelectedDate] = useState(obterDataAtual())
+  const [horario, setHorario] = useState('')
+  const [horarios, setHorarios] = useState([])
+
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState('')
+
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [updatingId, setUpdatingId] = useState('')
 
-  const loadAvailability = useCallback(async () => {
+  const loadTimes = useCallback(async () => {
+    if (!selectedDate) return
+
     setLoading(true)
     setError('')
+
     try {
-      setAvailability(await getAvailability())
+      const resultado = await getScheduledTimes(selectedDate)
+      setHorarios(resultado)
     } catch (requestError) {
-      setError(getApiError(requestError, 'Não foi possível carregar a disponibilidade.'))
+      setError(
+        getApiError(requestError, 'Não foi possível carregar os horários.')
+      )
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [selectedDate])
 
-  useEffect(() => { loadAvailability() }, [loadAvailability])
+  useEffect(() => {
+    loadTimes()
+  }, [loadTimes])
 
-  function updateField(id, field, value) {
-    setAvailability((items) => items.map((item) => item.id === id ? { ...item, [field]: value } : item))
+  async function handleAddTime(event) {
+    event.preventDefault()
+
+    if (!selectedDate || !horario) {
+      setError('Selecione uma data e um horário.')
+      return
+    }
+
+    setSaving(true)
+    setError('')
+    setMessage('')
+
+    try {
+      await createScheduledTime({
+        data: selectedDate,
+        horario
+      })
+
+      setHorario('')
+      setMessage('Horário adicionado com sucesso!')
+
+      await loadTimes()
+
+    } catch (requestError) {
+      setError(
+        getApiError(requestError, 'Não foi possível adicionar o horário.')
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
-  async function saveAvailability(item) {
-    setUpdatingId(item.id)
-    setMessage('')
+  async function handleDeleteTime(id) {
+    const confirmar = window.confirm(
+      'Deseja realmente remover este horário?'
+    )
+
+    if (!confirmar) return
+
+    setDeletingId(id)
     setError('')
+    setMessage('')
+
     try {
-      const result = await updateAvailability(item.id, {
-        horario_inicio: item.horario_inicio,
-        horario_fim: item.horario_fim,
-        ativo: item.ativo,
-      })
-      setAvailability((items) => items.map((current) =>
-        current.id === item.id ? result.disponibilidade : current
-      ))
-      setMessage(`${DAYS[item.dia_semana] || 'Disponibilidade'} atualizada.`)
+      await deleteScheduledTime(id)
+
+      setHorarios(items =>
+        items.filter(item => item.id !== id)
+      )
+
+      setMessage('Horário removido com sucesso!')
+
     } catch (requestError) {
-      setError(getApiError(requestError, 'Não foi possível salvar as alterações.'))
+      setError(
+        getApiError(
+          requestError,
+          'Não foi possível remover o horário.'
+        )
+      )
     } finally {
-      setUpdatingId('')
+      setDeletingId('')
     }
   }
 
   return (
-    <section>
+    <section className="manual-availability">
       <div className="admin-section-heading">
-        <div><p className="eyebrow">Horários do salão</p><h1>Funcionamento</h1><p>Edite os períodos cadastrados para cada dia.</p></div>
-        <button className="button button-outline" type="button" onClick={loadAvailability} disabled={loading}>Atualizar lista</button>
+        <div>
+          <p className="eyebrow">Agenda do salão</p>
+          <h1>Horários de atendimento</h1>
+          <p>
+            Escolha uma data e cadastre os horários em que deseja atender.
+          </p>
+        </div>
+
+        <button
+          className="button button-outline"
+          type="button"
+          onClick={loadTimes}
+          disabled={loading}
+        >
+          Atualizar lista
+        </button>
       </div>
-      <StatusMessage type="success">{message}</StatusMessage>
-      {error && <StatusMessage>{error}</StatusMessage>}
-      {loading && <LoadingState label="Carregando disponibilidade..." />}
-      {!loading && !error && availability.length === 0 && (
-        <div className="empty-state admin-empty"><span><Clock3 size={24} /></span><h2>Sem horários cadastrados</h2><p>A API não retornou períodos de funcionamento.</p></div>
+
+      {message && (
+        <StatusMessage type="success">
+          {message}
+        </StatusMessage>
       )}
-      {!loading && !error && availability.length > 0 && (
-        <div className="availability-list">
-          {availability.map((item) => (
-            <form className={`availability-row${item.ativo ? '' : ' inactive'}`} key={item.id} onSubmit={(event) => { event.preventDefault(); saveAvailability(item) }}>
-              <div className="availability-day"><strong>{DAYS[item.dia_semana] || `Dia ${item.dia_semana}`}</strong><span>{item.ativo ? 'Aberto' : 'Fechado'}</span></div>
-              <label className="availability-time">Abertura<input aria-label={`Abertura ${DAYS[item.dia_semana]}`} type="time" value={String(item.horario_inicio || '').slice(0, 5)} onChange={(event) => updateField(item.id, 'horario_inicio', event.target.value)} required /></label>
-              <label className="availability-time">Fechamento<input aria-label={`Fechamento ${DAYS[item.dia_semana]}`} type="time" value={String(item.horario_fim || '').slice(0, 5)} onChange={(event) => updateField(item.id, 'horario_fim', event.target.value)} required /></label>
-              <label className="availability-toggle"><input type="checkbox" checked={Boolean(item.ativo)} onChange={(event) => updateField(item.id, 'ativo', event.target.checked)} /><span><Check size={13} /></span> Ativo</label>
-              <button className="icon-action save-action" type="submit" disabled={updatingId === item.id}><Save size={15} /> {updatingId === item.id ? 'Salvando' : 'Salvar'}</button>
-            </form>
+
+      {error && (
+        <StatusMessage>
+          {error}
+        </StatusMessage>
+      )}
+
+      <div className="manual-time-card">
+        <div className="manual-time-card-heading">
+          <CalendarDays size={21} />
+          <div>
+            <h2>Adicionar horários</h2>
+            <p>Os horários serão válidos somente para a data escolhida.</p>
+          </div>
+        </div>
+
+        <form className="manual-time-form" onSubmit={handleAddTime}>
+          <label>
+            Data do atendimento
+
+            <input
+              type="date"
+              value={selectedDate}
+              min={obterDataAtual()}
+              onChange={event => {
+                setSelectedDate(event.target.value)
+                setError('')
+                setMessage('')
+              }}
+              required
+            />
+          </label>
+
+          <label>
+            Horário de início
+
+            <input
+              type="time"
+              value={horario}
+              onChange={event => setHorario(event.target.value)}
+              required
+            />
+          </label>
+
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={saving || !selectedDate || !horario}
+          >
+            <Plus size={17} />
+            {saving ? 'Adicionando...' : 'Adicionar horário'}
+          </button>
+        </form>
+      </div>
+
+      <div className="manual-time-list-heading">
+        <div>
+          <p className="eyebrow">Disponibilidade cadastrada</p>
+          <h2>Horários de {selectedDate ? formatarData(selectedDate) : ''}</h2>
+        </div>
+
+        <span className="manual-time-count">
+          {horarios.length} {horarios.length === 1 ? 'horário' : 'horários'}
+        </span>
+      </div>
+
+      {loading && (
+        <LoadingState label="Carregando horários..." />
+      )}
+
+      {!loading && horarios.length === 0 && (
+        <div className="empty-state admin-empty">
+          <span>
+            <Clock3 size={24} />
+          </span>
+          <h2>Nenhum horário cadastrado</h2>
+          <p>
+            Escolha um horário acima para começar a montar a agenda deste dia.
+          </p>
+        </div>
+      )}
+
+      {!loading && horarios.length > 0 && (
+        <div className="manual-time-list">
+          {horarios.map(item => (
+            <div className="manual-time-item" key={item.id}>
+              <div className="manual-time-info">
+                <span className="manual-time-icon">
+                  <Clock3 size={20} />
+                </span>
+
+                <div>
+                  <strong>
+                    {String(item.horario).slice(0, 5)}
+                  </strong>
+                  <span>Horário de início disponível</span>
+                </div>
+              </div>
+
+              <button
+                className="icon-action"
+                type="button"
+                onClick={() => handleDeleteTime(item.id)}
+                disabled={deletingId === item.id}
+                title="Remover horário"
+              >
+                <Trash2 size={16} />
+                {deletingId === item.id ? 'Removendo...' : 'Remover'}
+              </button>
+            </div>
           ))}
         </div>
       )}

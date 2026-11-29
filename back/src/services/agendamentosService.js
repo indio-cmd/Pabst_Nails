@@ -2,13 +2,26 @@
 import { supabase } from '../config/supabase.js'
 
 export async function criarAgendamento(dados) {
-  const { cliente_id, servico_id, data, horario } = dados
+  const {
+    cliente_id,
+    servico_ids,
+    data,
+    horario
+  } = dados
+
+  if (
+    !Array.isArray(servico_ids) ||
+    servico_ids.length === 0 ||
+    servico_ids.some(id => typeof id !== 'string')
+  ) {
+    throw new Error('SERVICOS_INVALIDOS')
+  }
 
   const { data: agendamento, error } = await supabase.rpc(
-    'criar_agendamento',
+    'criar_agendamento_multiplos_servicos',
     {
       p_cliente_id: cliente_id,
-      p_servico_id: servico_id,
+      p_servico_ids: servico_ids,
       p_data: data,
       p_horario: horario
     }
@@ -17,36 +30,27 @@ export async function criarAgendamento(dados) {
   if (error) {
     const mensagem = error.message || ''
 
-    if (mensagem.includes('HORARIO_OCUPADO')) {
-      throw new Error('HORARIO_OCUPADO')
-    }
+    const errosConhecidos = [
+      'DADOS_OBRIGATORIOS',
+      'SERVICOS_DUPLICADOS',
+      'SERVICO_NAO_DISPONIVEL',
+      'DATA_PASSADA',
+      'HORARIO_PASSADO',
+      'HORARIO_INVALIDO',
+      'DURACAO_INVALIDA',
+      'HORARIO_FORA_DISPONIBILIDADE',
+      'HORARIO_BLOQUEADO',
+      'HORARIO_OCUPADO',
+      'HORARIO_NAO_DISPONIVEL',
+      'DURACAO_AGENDAMENTO_INVALIDA'
+    ]
 
-    if (mensagem.includes('HORARIO_BLOQUEADO')) {
-      throw new Error('HORARIO_BLOQUEADO')
-    }
+    const erroEncontrado = errosConhecidos.find(erro =>
+      mensagem.includes(erro)
+    )
 
-    if (mensagem.includes('HORARIO_FORA_DISPONIBILIDADE')) {
-      throw new Error('HORARIO_FORA_DISPONIBILIDADE')
-    }
-
-    if (mensagem.includes('SERVICO_NAO_DISPONIVEL')) {
-      throw new Error('SERVICO_NAO_DISPONIVEL')
-    }
-
-    if (mensagem.includes('DATA_PASSADA')) {
-      throw new Error('DATA_PASSADA')
-    }
-
-    if (mensagem.includes('HORARIO_PASSADO')) {
-  throw new Error('HORARIO_PASSADO')
-}
-
-    if (mensagem.includes('HORARIO_INVALIDO')) {
-      throw new Error('HORARIO_INVALIDO')
-    }
-
-    if (mensagem.includes('DURACAO_INVALIDA')) {
-      throw new Error('DURACAO_INVALIDA')
+    if (erroEncontrado) {
+      throw new Error(erroEncontrado)
     }
 
     throw error
@@ -69,11 +73,18 @@ export async function listarAgendamentos() {
         nome,
         telefone
       ),
-      servicos (
+      servicos:servicos!agendamento_servico_id_fkey (
         id,
         nome,
         preco,
         duracao_minutos
+      ),
+      agendamento_servicos (
+        servico_id,
+        servico_nome,
+        preco,
+        duracao_minutos,
+        ordem
       )
     `)
     .order('data', { ascending: true })

@@ -24,37 +24,76 @@ function uuidValido(id) {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
 }
 
+function obterListaServicos(servicoIds, servicoId) {
+  if (servicoIds !== undefined && servicoId !== undefined) {
+    return null
+  }
+
+  const valor = servicoIds ?? servicoId
+
+  if (Array.isArray(valor)) {
+    return valor.flatMap(item =>
+      typeof item === 'string' ? item.split(',') : [item]
+    ).map(id =>
+      typeof id === 'string' ? id.trim() : id
+    )
+  }
+
+  if (typeof valor === 'string') {
+    return valor.split(',').map(id => id.trim())
+  }
+
+  return []
+}
+
 export async function listarHorariosDisponiveis(req, res) {
   try {
-    const { data, servico_id } = req.query
-
-    if (!data || !servico_id) {
-      return res.status(400).json({
-        mensagem: 'Informe a data e o ID do serviço'
-      })
-    }
+    const { data, servico_ids, servico_id } = req.query
 
     if (!validarData(data)) {
       return res.status(400).json({
-        mensagem: 'Data inválida. Use AAAA-MM-DD'
+        mensagem: 'Informe uma data válida no formato AAAA-MM-DD'
       })
     }
 
-    if (!uuidValido(servico_id)) {
+    const listaServicos = obterListaServicos(
+      servico_ids,
+      servico_id
+    )
+
+    if (!listaServicos || listaServicos.length === 0) {
       return res.status(400).json({
-        mensagem: 'ID do serviço inválido'
+        mensagem: 'Selecione pelo menos um serviço'
+      })
+    }
+
+    if (listaServicos.some(id => !uuidValido(id))) {
+      return res.status(400).json({
+        mensagem: 'Um ou mais IDs de serviços são inválidos'
+      })
+    }
+
+    if (new Set(listaServicos).size !== listaServicos.length) {
+      return res.status(400).json({
+        mensagem: 'Não selecione o mesmo serviço mais de uma vez'
       })
     }
 
     const resultado = await buscarHorariosDisponiveis(
       data,
-      servico_id
+      listaServicos
     )
 
     return res.status(200).json(resultado)
 
   } catch (error) {
     console.error('Erro ao buscar horários disponíveis:', error)
+
+    if (error.message === 'DATA_INVALIDA') {
+      return res.status(400).json({
+        mensagem: 'Data inválida. Use AAAA-MM-DD'
+      })
+    }
 
     if (error.message === 'DATA_PASSADA') {
       return res.status(400).json({
@@ -64,13 +103,25 @@ export async function listarHorariosDisponiveis(req, res) {
 
     if (error.message === 'SERVICO_NAO_DISPONIVEL') {
       return res.status(404).json({
-        mensagem: 'Serviço não encontrado ou inativo'
+        mensagem: 'Um ou mais serviços não foram encontrados ou estão inativos'
       })
     }
 
-    if (error.message === 'DURACAO_INVALIDA') {
+    if (
+      error.message === 'SERVICOS_INVALIDOS' ||
+      error.message === 'SERVICOS_DUPLICADOS'
+    ) {
       return res.status(400).json({
-        mensagem: 'A duração do serviço está inválida'
+        mensagem: 'A lista de serviços é inválida'
+      })
+    }
+
+    if (
+      error.message === 'DURACAO_INVALIDA' ||
+      error.message === 'PRECO_INVALIDO'
+    ) {
+      return res.status(400).json({
+        mensagem: 'Os dados dos serviços estão inválidos'
       })
     }
 

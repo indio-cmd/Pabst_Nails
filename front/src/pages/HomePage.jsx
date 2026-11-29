@@ -30,8 +30,6 @@ export default function HomePage() {
   return (
     <>
       <section className="hero-section">
-        <div className="hero-orbit hero-orbit-one" />
-        <div className="hero-orbit hero-orbit-two" />
         <div className="container hero-content">
           <div className="hero-copy">
             <span className="eyebrow"><Sparkles size={14} /> Um instante para você</span>
@@ -40,22 +38,10 @@ export default function HomePage() {
               Um espaço para desacelerar, cuidar de você e sair com as mãos que contam a sua história.
             </p>
             <div className="hero-actions">
-              <Link className="button button-dark" to="/agendar">Encontre seu horário <ArrowRight size={17} /></Link>
+              <Link className="button button-dark" to="/agendar">Agende seu horário <ArrowRight size={17} /></Link>
               <Link className="text-link" to="/servicos">Explorar serviços <ArrowDown size={15} /></Link>
             </div>
             <div className="hero-note"><span className="note-line" /> Cuidado delicado, beleza autêntica</div>
-          </div>
-          <div className="hero-art" aria-label="Composição artística em tons rosados">
-            <div className="art-sun" />
-            <div className="art-arch">
-              <div className="art-inner">
-                <span className="art-flower">✳</span>
-                <span className="art-caption">a little<br />self love</span>
-              </div>
-            </div>
-            <div className="art-disc art-disc-one" />
-            <div className="art-disc art-disc-two" />
-            <span className="art-label">PABST · NAILS</span>
           </div>
           <a className="scroll-cue" href="#essencia"><span /> role para descobrir</a>
         </div>

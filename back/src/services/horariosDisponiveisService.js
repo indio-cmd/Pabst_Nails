@@ -1,14 +1,8 @@
 
 import { supabase } from '../config/supabase.js'
 
-const INTERVALO_MINUTOS = 30
-
 function converterHorario(horario) {
-  const partes = horario.split(':')
-
-  const horas = Number(partes[0])
-  const minutos = Number(partes[1])
-  const segundos = Number(partes[2] || 0)
+  const [horas, minutos, segundos = 0] = horario.split(':').map(Number)
 
   return horas * 60 + minutos + segundos / 60
 }
@@ -25,16 +19,15 @@ function validarData(data) {
     return false
   }
 
-  const dataConvertida = new Date(`${data}T00:00:00.000Z`)
+  const convertida = new Date(`${data}T00:00:00.000Z`)
 
-  return !Number.isNaN(dataConvertida.getTime()) &&
-    dataConvertida.toISOString().slice(0, 10) === data
+  return !Number.isNaN(convertida.getTime()) &&
+    convertida.toISOString().slice(0, 10) === data
 }
 
-function obterDiaSemana(data) {
-  const [ano, mes, dia] = data.split('-').map(Number)
-
-  return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()
+function uuidValido(id) {
+  return typeof id === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
 }
 
 function obterHorarioAtual() {
@@ -65,7 +58,22 @@ function obterHorarioAtual() {
   }
 }
 
-export async function buscarHorariosDisponiveis(data, servicoId) {
+export async function buscarHorariosDisponiveis(data, servicoIds) {
+  const idsSelecionados = Array.isArray(servicoIds)
+    ? servicoIds
+    : [servicoIds]
+
+  if (
+    idsSelecionados.length === 0 ||
+    idsSelecionados.some(id => !uuidValido(id))
+  ) {
+    throw new Error('SERVICOS_INVALIDOS')
+  }
+
+  if (new Set(idsSelecionados).size !== idsSelecionados.length) {
+    throw new Error('SERVICOS_DUPLICADOS')
+  }
+
   if (!validarData(data)) {
     throw new Error('DATA_INVALIDA')
   }
@@ -76,41 +84,63 @@ export async function buscarHorariosDisponiveis(data, servicoId) {
     throw new Error('DATA_PASSADA')
   }
 
-  const diaSemana = obterDiaSemana(data)
-
-  // Buscar serviço
-  const { data: servico, error: erroServico } = await supabase
+  // Buscar serviços selecionados
+  const { data: servicos, error: erroServicos } = await supabase
     .from('servicos')
-    .select('id, nome, duracao_minutos, ativo')
-    .eq('id', servicoId)
-    .maybeSingle()
+    .select('id, nome, preco, duracao_minutos, ativo')
+    .in('id', idsSelecionados)
+    .eq('ativo', true)
 
-  if (erroServico) throw erroServico
+  if (erroServicos) throw erroServicos
 
-  if (!servico || !servico.ativo) {
+  if (servicos.length !== idsSelecionados.length) {
     throw new Error('SERVICO_NAO_DISPONIVEL')
   }
 
-  const duracao = Number(servico.duracao_minutos)
+  const servicosSelecionados = idsSelecionados.map(id =>
+    servicos.find(servico => servico.id === id)
+  )
 
-  if (!Number.isInteger(duracao) || duracao <= 0) {
+  // Somar preço e duração
+  let duracaoTotal = 0
+  let precoTotalCentavos = 0
+
+  for (const servico of servicosSelecionados) {
+    const duracao = Number(servico.duracao_minutos)
+    const preco = Number(servico.preco)
+
+    if (!Number.isInteger(duracao) || duracao <= 0) {
+      throw new Error('DURACAO_INVALIDA')
+    }
+
+    if (!Number.isFinite(preco) || preco < 0) {
+      throw new Error('PRECO_INVALIDO')
+    }
+
+    duracaoTotal += duracao
+    precoTotalCentavos += Math.round(preco * 100)
+  }
+
+  if (duracaoTotal > 1440) {
     throw new Error('DURACAO_INVALIDA')
   }
 
-  // Buscar horário de funcionamento
-  const { data: disponibilidades, error: erroDisponibilidade } = await supabase
-    .from('disponibilidade')
-    .select('horario_inicio, horario_fim')
-    .eq('dia_semana', diaSemana)
-    .eq('ativo', true)
+  // Buscar somente os horários cadastrados pela administradora
+  const { data: horariosCadastrados, error: erroHorarios } = await supabase
+    .from('horarios_atendimento')
+    .select('id, data, horario')
+    .eq('data', data)
+    .order('horario', { ascending: true })
 
-  if (erroDisponibilidade) throw erroDisponibilidade
+  if (erroHorarios) throw erroHorarios
 
-  if (!disponibilidades.length) {
+  if (!horariosCadastrados.length) {
     return {
       data,
-      servico: servico.nome,
-      duracao_minutos: duracao,
+      servicos: servicosSelecionados,
+      servico: servicosSelecionados.map(item => item.nome).join(' + '),
+      preco_total: precoTotalCentavos / 100,
+      duracao_minutos: duracaoTotal,
       horarios_disponiveis: []
     }
   }
@@ -123,49 +153,90 @@ export async function buscarHorariosDisponiveis(data, servicoId) {
 
   if (erroBloqueios) throw erroBloqueios
 
-  // Buscar agendamentos do mesmo dia
+  // Buscar agendamentos existentes
   const { data: agendamentos, error: erroAgendamentos } = await supabase
     .from('agendamento')
-    .select('horario, servico_id, status')
+    .select('id, horario, servico_id, status')
     .eq('data', data)
 
   if (erroAgendamentos) throw erroAgendamentos
 
-  // Ignorar somente os agendamentos cancelados
   const agendamentosAtivos = agendamentos.filter(item =>
     String(item.status).toLowerCase() !== 'cancelado'
   )
 
-  // Buscar duração dos serviços já agendados
-  const idsServicos = [
-    ...new Set(agendamentosAtivos.map(item => item.servico_id))
-  ]
+  // Buscar serviços registrados em cada agendamento
+  const idsAgendamentos = agendamentosAtivos.map(item => item.id)
 
-  let duracoesServicos = []
+  let registrosServicos = []
 
-  if (idsServicos.length > 0) {
+  if (idsAgendamentos.length > 0) {
     const { data, error } = await supabase
-      .from('servicos')
-      .select('id, duracao_minutos')
-      .in('id', idsServicos)
+      .from('agendamento_servicos')
+      .select('agendamento_id, duracao_minutos')
+      .in('agendamento_id', idsAgendamentos)
 
     if (error) throw error
 
-    duracoesServicos = data
+    registrosServicos = data
   }
 
-  const mapaDuracoes = new Map(
-    duracoesServicos.map(item => [
-      item.id,
-      Number(item.duracao_minutos)
-    ])
+  // Calcular duração de cada agendamento
+  const mapaDuracoes = new Map()
+
+  for (const item of registrosServicos) {
+    const duracao = Number(item.duracao_minutos)
+
+    if (!Number.isInteger(duracao) || duracao <= 0) {
+      throw new Error('DURACAO_AGENDAMENTO_INVALIDA')
+    }
+
+    mapaDuracoes.set(
+      item.agendamento_id,
+      (mapaDuracoes.get(item.agendamento_id) || 0) + duracao
+    )
+  }
+
+  // Compatibilidade com agendamentos antigos
+  const agendamentosAntigos = agendamentosAtivos.filter(item =>
+    !mapaDuracoes.has(item.id)
   )
+
+  if (agendamentosAntigos.length > 0) {
+    const idsAntigos = [
+      ...new Set(agendamentosAntigos.map(item => item.servico_id))
+    ]
+
+    const { data: servicosAntigos, error } = await supabase
+      .from('servicos')
+      .select('id, duracao_minutos')
+      .in('id', idsAntigos)
+
+    if (error) throw error
+
+    const mapaServicosAntigos = new Map(
+      servicosAntigos.map(item => [
+        item.id,
+        Number(item.duracao_minutos)
+      ])
+    )
+
+    for (const agendamento of agendamentosAntigos) {
+      const duracao = mapaServicosAntigos.get(agendamento.servico_id)
+
+      if (!Number.isInteger(duracao) || duracao <= 0) {
+        throw new Error('DURACAO_AGENDAMENTO_INVALIDA')
+      }
+
+      mapaDuracoes.set(agendamento.id, duracao)
+    }
+  }
 
   // Calcular horários ocupados
   const horariosOcupados = agendamentosAtivos.map(item => {
-    const duracaoExistente = mapaDuracoes.get(item.servico_id)
+    const duracao = mapaDuracoes.get(item.id)
 
-    if (!Number.isInteger(duracaoExistente) || duracaoExistente <= 0) {
+    if (!Number.isInteger(duracao) || duracao <= 0) {
       throw new Error('DURACAO_AGENDAMENTO_INVALIDA')
     }
 
@@ -173,64 +244,51 @@ export async function buscarHorariosDisponiveis(data, servicoId) {
 
     return {
       inicio,
-      fim: inicio + duracaoExistente
+      fim: inicio + duracao
     }
   })
 
-  // Calcular períodos bloqueados
+  // Calcular bloqueios
   const horariosBloqueados = bloqueios.map(item => ({
     inicio: converterHorario(item.horario_inicio),
     fim: converterHorario(item.horario_fim)
   }))
 
-  const horariosDisponiveis = new Set()
+  // Filtrar somente os horários cadastrados que estão livres
+  const horariosDisponiveis = horariosCadastrados.filter(item => {
+    const inicio = converterHorario(item.horario)
+    const fim = inicio + duracaoTotal
 
-  // Gerar horários possíveis
-  for (const disponibilidade of disponibilidades) {
-    const inicioFuncionamento = converterHorario(disponibilidade.horario_inicio)
-    const fimFuncionamento = converterHorario(disponibilidade.horario_fim)
-
-    // A configuração precisa usar horários sem segundos
-    if (
-      !Number.isInteger(inicioFuncionamento) ||
-      !Number.isInteger(fimFuncionamento) ||
-      inicioFuncionamento >= fimFuncionamento
-    ) {
-      throw new Error('DISPONIBILIDADE_INVALIDA')
+    if (!Number.isInteger(inicio) || fim > 1440) {
+      return false
     }
 
-    for (
-      let inicio = inicioFuncionamento;
-      inicio + duracao <= fimFuncionamento;
-      inicio += INTERVALO_MINUTOS
-    ) {
-      const fim = inicio + duracao
-
-      // Não oferecer horários que já passaram
-      if (data === hoje.data && inicio <= hoje.minutos) {
-        continue
-      }
-
-      // Verificar agendamentos existentes
-      const ocupado = horariosOcupados.some(item =>
-        inicio < item.fim && fim > item.inicio
-      )
-
-      // Verificar bloqueios
-      const bloqueado = horariosBloqueados.some(item =>
-        inicio < item.fim && fim > item.inicio
-      )
-
-      if (!ocupado && !bloqueado) {
-        horariosDisponiveis.add(formatarHorario(inicio))
-      }
+    // Não oferecer horários passados
+    if (data === hoje.data && inicio <= hoje.minutos) {
+      return false
     }
-  }
+
+    // Conferir conflitos com agendamentos
+    const ocupado = horariosOcupados.some(item =>
+      inicio < item.fim && fim > item.inicio
+    )
+
+    // Conferir bloqueios
+    const bloqueado = horariosBloqueados.some(item =>
+      inicio < item.fim && fim > item.inicio
+    )
+
+    return !ocupado && !bloqueado
+  })
 
   return {
     data,
-    servico: servico.nome,
-    duracao_minutos: duracao,
-    horarios_disponiveis: [...horariosDisponiveis].sort()
+    servicos: servicosSelecionados,
+    servico: servicosSelecionados.map(item => item.nome).join(' + '),
+    preco_total: precoTotalCentavos / 100,
+    duracao_minutos: duracaoTotal,
+    horarios_disponiveis: horariosDisponiveis.map(item =>
+      item.horario.slice(0, 5)
+    )
   }
 }
