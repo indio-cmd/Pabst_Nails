@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getServices } from '../api/publicApi.js'
 import { getApiError } from '../api/client.js'
@@ -32,7 +32,7 @@ export default function HomePage() {
       <section className="hero-section">
         <div className="container hero-content">
           <div className="hero-copy">
-            <span className="eyebrow"><Sparkles size={14} /> Um instante para você</span>
+            <span className="eyebrow">Um instante para você</span>
             <h1>Beleza em cada <em>detalhe.</em></h1>
             <p className="hero-description">
               Um espaço para desacelerar, cuidar de você e sair com as mãos que contam a sua história.
@@ -94,7 +94,6 @@ export default function HomePage() {
             <h2>Pronta para se cuidar?</h2>
           </div>
           <Link className="button button-light" to="/agendar">Agendar agora <ArrowRight size={17} /></Link>
-          <span className="cta-flower" aria-hidden="true">✳</span>
         </div>
       </section>
     </>

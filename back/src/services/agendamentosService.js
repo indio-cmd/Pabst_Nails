@@ -115,3 +115,29 @@ export async function alterarStatusAgendamento(id, status) {
 
   return data
 }
+
+export async function excluirAgendamentoCancelado(id) {
+  const { data, error } = await supabase.rpc(
+    'excluir_agendamento_cancelado',
+    { p_agendamento_id: id }
+  )
+
+  if (error) {
+    const mensagem = error.message || ''
+    const errosConhecidos = [
+      'AGENDAMENTO_NAO_ENCONTRADO',
+      'AGENDAMENTO_NAO_CANCELADO'
+    ]
+    const erroEncontrado = errosConhecidos.find(codigo =>
+      mensagem.includes(codigo)
+    )
+
+    if (erroEncontrado) {
+      throw new Error(erroEncontrado)
+    }
+
+    throw error
+  }
+
+  return data
+}

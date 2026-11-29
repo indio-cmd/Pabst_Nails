@@ -37,7 +37,6 @@ export default function ServiceCard({ service, index = 0 }) {
           </button>
         ) : (
           <div className="service-card-photo service-card-placeholder" aria-label={`Foto indisponível para ${service.nome}`}>
-            <span className="placeholder-flower" aria-hidden="true">✳</span>
             <span>Um cuidado especial<br />em cada detalhe</span>
           </div>
         )}
@@ -45,7 +44,6 @@ export default function ServiceCard({ service, index = 0 }) {
         <div className="service-card-content">
           <div className="service-card-top">
             <span className="service-number">{String(index + 1).padStart(2, '0')}</span>
-            <span className="service-flower" aria-hidden="true">✳</span>
           </div>
           <h3>{service.nome}</h3>
           {service.descricao && <p className="service-description">{service.descricao}</p>}

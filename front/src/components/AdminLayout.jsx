@@ -36,7 +36,7 @@ export default function AdminLayout({ activeSection, onSectionChange, children }
               </button>
             ))}
           </nav>
-          <div className="admin-sidebar-note"><span>✳</span> Cuidado em cada detalhe</div>
+          <div className="admin-sidebar-note">Cuidado em cada detalhe</div>
         </aside>
         <main className="admin-content">{children}</main>
       </div>

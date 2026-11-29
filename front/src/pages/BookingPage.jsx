@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Flower2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import {
@@ -287,7 +287,7 @@ export default function BookingPage() {
           </Link>
 
           <p className="eyebrow">
-            <Flower2 size={14} /> Reserve um tempo para você
+            Reserve um tempo para você
           </p>
 
           <h1>
@@ -545,8 +545,6 @@ export default function BookingPage() {
         {/* RESUMO DA RESERVA */}
 
         <aside className="booking-aside">
-          <span className="aside-flower" aria-hidden="true">✳</span>
-
           <p className="eyebrow">Um lembrete gentil</p>
 
           <h2>

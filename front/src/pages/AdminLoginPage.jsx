@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Flower2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { loginAdmin } from '../api/authApi.js'
 import { getApiError } from '../api/client.js'
@@ -43,7 +43,6 @@ export default function AdminLoginPage() {
       <div className="login-card">
         <Link className="back-link" to="/"><ArrowLeft size={15} /> Voltar ao site</Link>
         <div className="login-brand"><Brand /></div>
-        <span className="login-flower"><Flower2 size={26} strokeWidth={1.4} /></span>
         <p className="eyebrow">Área restrita</p>
         <h1>Bem-vinda<br /><em>de volta.</em></h1>
         <p className="login-intro">Entre para acessar a agenda e as configurações do salão.</p>

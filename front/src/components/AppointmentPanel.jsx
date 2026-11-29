@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Check, Clock3, Phone, UserRound, X } from 'lucide-react'
-import { getAppointments, updateAppointmentStatus } from '../api/adminApi.js'
+import { CalendarDays, Check, Clock3, Phone, Trash2, UserRound, X } from 'lucide-react'
+import { deleteAppointment, getAppointments, updateAppointmentStatus } from '../api/adminApi.js'
 import { getApiError } from '../api/client.js'
 import LoadingState from './LoadingState.jsx'
 import StatusMessage from './StatusMessage.jsx'
@@ -20,7 +20,9 @@ export default function AppointmentPanel() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [updatingId, setUpdatingId] = useState('')
+  const [deletingId, setDeletingId] = useState('')
   const [actionError, setActionError] = useState('')
+  const [actionMessage, setActionMessage] = useState('')
 
   const loadAppointments = useCallback(async () => {
     try {
@@ -66,6 +68,7 @@ export default function AppointmentPanel() {
   async function changeStatus(id, status) {
     setUpdatingId(id)
     setActionError('')
+    setActionMessage('')
     try {
       await updateAppointmentStatus(id, status)
       setAppointments((items) => items.map((item) => item.id === id ? { ...item, status } : item))
@@ -76,6 +79,27 @@ export default function AppointmentPanel() {
     }
   }
 
+  async function handleDelete(id) {
+    const confirmed = window.confirm(
+      'Tem certeza que deseja excluir definitivamente este agendamento?'
+    )
+
+    if (!confirmed) return
+
+    setDeletingId(id)
+    setActionError('')
+    setActionMessage('')
+    try {
+      await deleteAppointment(id)
+      setAppointments((items) => items.filter((item) => item.id !== id))
+      setActionMessage('Agendamento excluído com sucesso.')
+    } catch (requestError) {
+      setActionError(getApiError(requestError, 'Não foi possível excluir o agendamento.'))
+    } finally {
+      setDeletingId('')
+    }
+  }
+
   return (
     <section>
       <div className="admin-section-heading">
@@ -83,10 +107,11 @@ export default function AppointmentPanel() {
         <button className="button button-outline" type="button" onClick={refreshAppointments} disabled={loading}>Atualizar lista</button>
       </div>
       <StatusMessage>{actionError}</StatusMessage>
+      <StatusMessage type="success">{actionMessage}</StatusMessage>
       {loading && <LoadingState label="Carregando agendamentos..." />}
       {!loading && error && <StatusMessage>{error}</StatusMessage>}
       {!loading && !error && appointments.length === 0 && (
-        <div className="empty-state admin-empty"><span>✳</span><h2>Nenhum agendamento</h2><p>Quando novas reservas forem feitas, elas aparecerão aqui.</p></div>
+        <div className="empty-state admin-empty"><h2>Nenhum agendamento</h2><p>Quando novas reservas forem feitas, elas aparecerão aqui.</p></div>
       )}
       {!loading && !error && appointments.length > 0 && (
         <div className="appointment-list">
@@ -109,13 +134,18 @@ export default function AppointmentPanel() {
                 <div className="appointment-actions">
                   <span className={`status-pill status-${currentStatus || 'unknown'}`}>{appointment.status || 'Sem status'}</span>
                   {currentStatus !== 'confirmado' && currentStatus !== 'cancelado' && (
-                    <button className="icon-action confirm-action" type="button" aria-label="Confirmar agendamento" disabled={updatingId === appointment.id} onClick={() => changeStatus(appointment.id, 'confirmado')}>
+                    <button className="icon-action confirm-action" type="button" aria-label="Confirmar agendamento" disabled={updatingId === appointment.id || deletingId === appointment.id} onClick={() => changeStatus(appointment.id, 'confirmado')}>
                       <Check size={16} /> Confirmar
                     </button>
                   )}
                   {currentStatus !== 'cancelado' && (
-                    <button className="icon-action cancel-action" type="button" aria-label="Cancelar agendamento" disabled={updatingId === appointment.id} onClick={() => changeStatus(appointment.id, 'cancelado')}>
+                    <button className="icon-action cancel-action" type="button" aria-label="Cancelar agendamento" disabled={updatingId === appointment.id || deletingId === appointment.id} onClick={() => changeStatus(appointment.id, 'cancelado')}>
                       <X size={16} /> Cancelar
+                    </button>
+                  )}
+                  {currentStatus === 'cancelado' && (
+                    <button className="icon-action delete-action" type="button" aria-label="Excluir agendamento" disabled={updatingId === appointment.id || deletingId === appointment.id} onClick={() => handleDelete(appointment.id)}>
+                      <Trash2 size={16} /> {deletingId === appointment.id ? 'Excluindo...' : 'Excluir'}
                     </button>
                   )}
                 </div>

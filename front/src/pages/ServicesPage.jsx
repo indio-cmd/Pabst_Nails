@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getServices } from '../api/publicApi.js'
 import { getApiError } from '../api/client.js'
@@ -36,10 +36,10 @@ export default function ServicesPage() {
 
   return (
     <div className="services-page">
-      <section className="page-hero">
+      <section className="page-hero services-hero">
         <div className="container">
           <Link className="back-link" to="/"><ArrowLeft size={15} /> Início</Link>
-          <p className="eyebrow"><Sparkles size={14} /> O seu momento de cuidado</p>
+          <p className="eyebrow">O seu momento de cuidado</p>
           <h1>Pequenos rituais,<br /><em>grandes respiros.</em></h1>
           <p className="page-lead">Descubra os serviços disponíveis e escolha o cuidado que combina com você.</p>
         </div>
@@ -67,7 +67,6 @@ export default function ServicesPage() {
         )}
         {!loading && !error && services.length === 0 && (
           <div className="empty-state">
-            <span aria-hidden="true">✳</span>
             <h2>Nenhum serviço disponível agora</h2>
             <p>Volte em breve para conferir as opções.</p>
           </div>

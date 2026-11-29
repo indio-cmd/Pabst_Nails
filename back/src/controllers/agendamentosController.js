@@ -2,7 +2,8 @@
 import {
   criarAgendamento,
   listarAgendamentos,
-  alterarStatusAgendamento
+  alterarStatusAgendamento,
+  excluirAgendamentoCancelado
 } from '../services/agendamentosService.js'
 
 function uuidValido(id) {
@@ -241,6 +242,54 @@ export async function atualizarStatus(req, res) {
 
     return res.status(500).json({
       mensagem: 'Erro ao atualizar agendamento'
+    })
+  }
+}
+
+export async function excluirAgendamento(req, res) {
+  const { id } = req.params
+
+  if (!uuidValido(id)) {
+    return res.status(400).json({
+      mensagem: 'ID do agendamento inválido'
+    })
+  }
+
+  try {
+    await excluirAgendamentoCancelado(id)
+
+    return res.status(200).json({
+      mensagem: 'Agendamento excluído com sucesso'
+    })
+  } catch (error) {
+    console.error('Erro ao excluir agendamento:', error)
+
+    if (error.message === 'AGENDAMENTO_NAO_ENCONTRADO') {
+      return res.status(404).json({
+        mensagem: 'Agendamento não encontrado'
+      })
+    }
+
+    if (error.message === 'AGENDAMENTO_NAO_CANCELADO') {
+      return res.status(409).json({
+        mensagem: 'Somente agendamentos cancelados podem ser excluídos'
+      })
+    }
+
+    if (error.code === 'PGRST202') {
+      return res.status(503).json({
+        mensagem: `${error.code}: ${error.message}. Aplique a migração de exclusão de agendamentos no Supabase e recarregue o schema.`
+      })
+    }
+
+    if (error.code === '23503') {
+      return res.status(409).json({
+        mensagem: 'Não foi possível excluir o agendamento devido a um registro relacionado'
+      })
+    }
+
+    return res.status(500).json({
+      mensagem: 'Erro ao excluir agendamento'
     })
   }
 }

@@ -8,6 +8,10 @@ export const updateAppointmentStatus = (id, status) =>
   api.patch(`/agendamentos/${id}/status`, { status })
     .then(({ data }) => data)
 
+export const deleteAppointment = (id) =>
+  api.delete(`/agendamentos/${id}`)
+    .then(({ data }) => data)
+
 // Disponibilidade antiga
 export const getAvailability = () =>
   api.get('/disponibilidade').then(({ data }) => data)
