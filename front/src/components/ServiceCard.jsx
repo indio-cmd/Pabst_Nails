@@ -17,7 +17,10 @@ export default function ServiceCard({ service, index = 0 }) {
 
   return (
     <>
-      <article className="service-card" style={{ '--card-index': index }}>
+      <article
+        className="service-card"
+        style={{ '--card-index': index, '--reveal-delay': `${(index % 3) * 65}ms` }}
+      >
         {coverPhoto ? (
           <button
             className="service-card-photo"

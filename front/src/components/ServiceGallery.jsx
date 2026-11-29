@@ -58,7 +58,7 @@ export default function ServiceGallery({ serviceName, images, initialIndex = 0, 
         </header>
 
         <div className="gallery-main">
-          <img src={activeImage.src} alt={activeImage.alt} />
+          <img key={activeImage.src} src={activeImage.src} alt={activeImage.alt} decoding="async" />
           {images.length > 1 && (
             <>
               <button className="gallery-arrow gallery-previous" type="button" aria-label="Foto anterior" onClick={showPrevious}>
@@ -80,6 +80,7 @@ export default function ServiceGallery({ serviceName, images, initialIndex = 0, 
                 className={`gallery-thumbnail${activeIndex === index ? ' active' : ''}`}
                 key={image.src}
                 type="button"
+                style={{ '--reveal-delay': `${(index % 4) * 45}ms` }}
                 aria-label={`Ver foto ${index + 1}${image.phase ? `, ${image.phase.toLowerCase()}` : ''}`}
                 aria-pressed={activeIndex === index}
                 onClick={() => setActiveIndex(index)}

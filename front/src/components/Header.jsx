@@ -1,15 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import Brand from './Brand.jsx'
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const isHome = useLocation().pathname === '/'
   const closeMenu = () => setMenuOpen(false)
 
+  useEffect(() => {
+    function updateScrollState() {
+      setIsScrolled(window.scrollY > 24)
+    }
+
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
+
   return (
-    <header className={`site-header${isHome ? ' site-header-overlay' : ''}`}>
+    <header className={`site-header${isHome ? ' site-header-overlay' : ''}${isScrolled ? ' is-scrolled' : ''}`}>
       <div className="container header-inner">
         <Brand light={isHome} />
         <button
