@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { getServices } from '../api/publicApi.js'
 import { getApiError } from '../api/client.js'
 import LoadingState from '../components/LoadingState.jsx'
-import NailPolishSelector from '../components/NailPolishSelector.jsx'
 import ServiceCard from '../components/ServiceCard.jsx'
 import StatusMessage from '../components/StatusMessage.jsx'
 
@@ -47,8 +46,6 @@ export default function HomePage() {
           <a className="scroll-cue" href="#essencia"><span /> role para descobrir</a>
         </div>
       </section>
-
-      <NailPolishSelector />
 
       <section className="intro-section section-pad" id="essencia">
         <div className="container intro-grid">
