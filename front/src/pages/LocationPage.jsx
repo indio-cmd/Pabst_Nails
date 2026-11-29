@@ -1,7 +1,7 @@
 import { ArrowLeft, MapPin, Navigation } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-const address = 'Rua dos Holandeses, 295 - Pirabeiraba, Joinville - SC, Brasil'
+const address = 'Rua dos Holandeses, 295 – Pirabeiraba, Joinville – SC'
 const addressQuery = 'Rua dos Holandeses, 295, Pirabeiraba, Joinville, SC, Brasil'
 const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressQuery)}`
 const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addressQuery)}`
@@ -10,12 +10,17 @@ const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(addressQuer
 export default function LocationPage() {
   return (
     <div className="location-page">
-      <section className="page-hero">
-        <div className="container">
+      <section className="location-banner" aria-labelledby="location-banner-title">
+        <img
+          className="location-banner-image"
+          src="/images/localizacao/local.png"
+          alt="Interior do espaço Pabst Nails"
+        />
+        <div className="container location-banner-content">
           <Link className="back-link" to="/"><ArrowLeft size={15} /> Início</Link>
           <p className="eyebrow"><MapPin size={14} /> Estamos em Joinville</p>
-          <h1>Nossa localização</h1>
-          <p className="page-lead">Encontre o Pabst Nails em Pirabeiraba e planeje sua visita.</p>
+          <h1 id="location-banner-title">Conheça nosso espaço</h1>
+          <p className="location-banner-lead">Um ambiente preparado com carinho para cuidar de você.</p>
         </div>
       </section>
       <section className="container location-content section-pad" aria-labelledby="location-name">

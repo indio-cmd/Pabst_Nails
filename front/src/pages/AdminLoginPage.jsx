@@ -5,7 +5,7 @@ import { loginAdmin } from '../api/authApi.js'
 import { getApiError } from '../api/client.js'
 import Brand from '../components/Brand.jsx'
 import StatusMessage from '../components/StatusMessage.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')

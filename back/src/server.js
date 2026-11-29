@@ -16,13 +16,17 @@ import horariosAtendimentoRoutes from './routes/horariosAtendimentoRoutes.js'
 
 const app = express()
 
-const PORT = process.env.PORT || 3000
+const PORT = Number(process.env.PORT) || 3000
 
+// Configuração para funcionar atrás do proxy do Render
+app.set('trust proxy', 1)
+
+// Endereços autorizados a acessar a API
 const origensPermitidas = (
   process.env.FRONTEND_URL || 'http://localhost:5173'
 )
   .split(',')
-  .map(origem => origem.trim())
+  .map(origem => origem.trim().replace(/\/$/, ''))
   .filter(Boolean)
 
 // Desativar identificação do Express
@@ -34,7 +38,9 @@ app.use(helmet())
 // Configuração CORS
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || origensPermitidas.includes(origin)) {
+    const origemNormalizada = origin?.replace(/\/$/, '')
+
+    if (!origin || origensPermitidas.includes(origemNormalizada)) {
       return callback(null, true)
     }
 
@@ -86,7 +92,7 @@ app.post('/clientes', cadastroLimiter)
 app.post('/agendamentos', cadastroLimiter)
 app.get('/horarios-disponiveis', consultaLimiter)
 
-// Rota inicial
+// Rota inicial para verificar se o backend está funcionando
 app.get('/', (req, res) => {
   return res.status(200).json({
     mensagem: 'Backend Pabst Nails funcionando!'
@@ -141,7 +147,7 @@ app.use((error, req, res, next) => {
   })
 })
 
-// Iniciar servidor
-app.listen(PORT, () => {
+// Iniciar servidor aceitando conexões externas
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor rodando na porta ${PORT}`)
 })

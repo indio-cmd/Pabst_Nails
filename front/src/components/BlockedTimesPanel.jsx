@@ -25,10 +25,9 @@ export default function BlockedTimesPanel() {
   const [fullDay, setFullDay] = useState(false)
 
   const loadBlocks = useCallback(async () => {
-    setLoading(true)
-    setError('')
     try {
       setBlocks(await getBlockedTimes())
+      setError('')
     } catch (requestError) {
       setError(getApiError(requestError, 'Não foi possível carregar os bloqueios.'))
     } finally {
@@ -36,11 +35,40 @@ export default function BlockedTimesPanel() {
     }
   }, [])
 
-  useEffect(() => { loadBlocks() }, [loadBlocks])
+  useEffect(() => {
+    let active = true
+
+    getBlockedTimes()
+      .then((result) => {
+        if (active) {
+          setBlocks(result)
+          setError('')
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getApiError(requestError, 'Não foi possível carregar os bloqueios.'))
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function refreshBlocks() {
+    setLoading(true)
+    setError('')
+    loadBlocks()
+  }
 
   async function handleCreate(event) {
     event.preventDefault()
     setSaving(true)
+    setLoading(true)
     setError('')
     setMessage('')
     const payload = {
@@ -84,7 +112,7 @@ export default function BlockedTimesPanel() {
     <section>
       <div className="admin-section-heading">
         <div><p className="eyebrow">Exceções da agenda</p><h1>Horários bloqueados</h1><p>Cadastre pausas, folgas ou períodos indisponíveis.</p></div>
-        <button className="button button-outline" type="button" onClick={loadBlocks} disabled={loading}>Atualizar lista</button>
+        <button className="button button-outline" type="button" onClick={refreshBlocks} disabled={loading}>Atualizar lista</button>
       </div>
       <StatusMessage type="success">{message}</StatusMessage>
       {error && <StatusMessage>{error}</StatusMessage>}

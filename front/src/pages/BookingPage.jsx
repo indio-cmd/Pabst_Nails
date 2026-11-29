@@ -121,16 +121,9 @@ export default function BookingPage() {
   useEffect(() => {
     let active = true
 
-    setSelectedTime('')
-    setTimes([])
-    setTimesError('')
-
     if (!date || serviceIds.length === 0) {
-      setLoadingTimes(false)
       return undefined
     }
-
-    setLoadingTimes(true)
 
     getAvailableTimes(date, serviceIds)
       .then(result => {
@@ -156,15 +149,15 @@ export default function BookingPage() {
 
   // Marcar ou desmarcar serviço
   function toggleService(id) {
-    setServiceIds(current => {
-      if (current.includes(id)) {
-        return current.filter(item => item !== id)
-      }
+    const nextServiceIds = serviceIds.includes(id)
+      ? serviceIds.filter(item => item !== id)
+      : [...serviceIds, id]
 
-      return [...current, id]
-    })
-
+    setServiceIds(nextServiceIds)
     setSelectedTime('')
+    setTimes([])
+    setTimesError('')
+    setLoadingTimes(Boolean(date && nextServiceIds.length > 0))
     setSubmitError('')
   }
 
@@ -425,8 +418,12 @@ export default function BookingPage() {
                 min={getTodayInSalonTimeZone()}
                 value={date}
                 onChange={event => {
-                  setDate(event.target.value)
+                  const nextDate = event.target.value
+                  setDate(nextDate)
                   setSelectedTime('')
+                  setTimes([])
+                  setTimesError('')
+                  setLoadingTimes(Boolean(nextDate && serviceIds.length > 0))
                 }}
                 required
               />

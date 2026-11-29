@@ -169,6 +169,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .page-hero .eyebrow { margin-bottom: 14px; }
 .page-hero h1 { position: relative; z-index: 1; margin: 0; font: 400 clamp(44px,6vw,72px)/1.02 var(--serif); letter-spacing: -1.8px; }
 .page-lead { max-width: 490px; position: relative; z-index: 1; margin: 20px 0 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.location-banner { position: relative; isolation: isolate; display: flex; min-height: clamp(540px,54vw,660px); overflow: hidden; align-items: stretch; background: #68484d; }
+.location-banner-image { position: absolute; z-index: -2; top: 0; right: 0; width: min(48vw,720px); height: 100%; object-fit: contain; object-position: right center; }
+.location-banner::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg,rgba(74,49,53,.96) 0%,rgba(92,62,67,.86) 48%,rgba(92,62,67,.3) 100%); content: ''; }
+.location-banner-content { display: flex; min-height: inherit; flex-direction: column; align-items: flex-start; justify-content: center; padding-top: 55px; padding-bottom: 55px; color: var(--white); }
+.location-banner .back-link { color: rgba(255,253,251,.82); }
+.location-banner .back-link:hover { color: #fff; }
+.location-banner .eyebrow { color: #f7d3d0; }
+.location-banner h1 { max-width: 700px; margin: 0; color: var(--white); font: 400 clamp(44px,6vw,72px)/1.02 var(--serif); letter-spacing: -1.8px; }
+.location-banner-lead { max-width: 490px; margin: 20px 0 0; color: rgba(255,253,251,.9); font-size: 15px; line-height: 1.8; }
 .services-list { min-height: 310px; }
 .location-content { display: grid; grid-template-columns: minmax(230px,.7fr) minmax(0,1.5fr); align-items: center; gap: 48px; }
 .location-details .eyebrow { margin-bottom: 12px; }
@@ -361,6 +370,12 @@ img[data-reveal="visible"] { transform: scale(1); }
 }
 
 @media (max-width: 650px) {
+  .location-banner { min-height: clamp(540px,145vw,680px); }
+  .location-banner-image { width: min(100%,500px); object-position: right center; }
+  .location-banner::after { background: linear-gradient(180deg,rgba(58,38,42,.14) 0%,rgba(58,38,42,.3) 42%,rgba(58,38,42,.86) 100%); }
+  .location-banner-content { justify-content: flex-end; padding-top: 40px; padding-bottom: 58px; }
+  .location-banner h1 { font-size: clamp(43px,11vw,56px); }
+  .location-banner-lead { max-width: 380px; }
   .container { width: calc(100% - 40px); }
   .section-pad { padding: 72px 0; }
   .header-inner { height: 70px; }

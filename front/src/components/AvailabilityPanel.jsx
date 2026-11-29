@@ -46,12 +46,10 @@ export default function AvailabilityPanel() {
   const loadTimes = useCallback(async () => {
     if (!selectedDate) return
 
-    setLoading(true)
-    setError('')
-
     try {
       const resultado = await getScheduledTimes(selectedDate)
       setHorarios(resultado)
+      setError('')
     } catch (requestError) {
       setError(
         getApiError(requestError, 'Não foi possível carregar os horários.')
@@ -62,8 +60,39 @@ export default function AvailabilityPanel() {
   }, [selectedDate])
 
   useEffect(() => {
+    if (!selectedDate) return undefined
+
+    let active = true
+
+    getScheduledTimes(selectedDate)
+      .then((resultado) => {
+        if (active) {
+          setHorarios(resultado)
+          setError('')
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            getApiError(requestError, 'Não foi possível carregar os horários.')
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [selectedDate])
+
+  function refreshTimes() {
+    if (!selectedDate) return
+    setLoading(true)
+    setError('')
     loadTimes()
-  }, [loadTimes])
+  }
 
   async function handleAddTime(event) {
     event.preventDefault()
@@ -74,6 +103,7 @@ export default function AvailabilityPanel() {
     }
 
     setSaving(true)
+    setLoading(true)
     setError('')
     setMessage('')
 
@@ -143,7 +173,7 @@ export default function AvailabilityPanel() {
         <button
           className="button button-outline"
           type="button"
-          onClick={loadTimes}
+          onClick={refreshTimes}
           disabled={loading}
         >
           Atualizar lista
@@ -180,9 +210,12 @@ export default function AvailabilityPanel() {
               value={selectedDate}
               min={obterDataAtual()}
               onChange={event => {
-                setSelectedDate(event.target.value)
+                const nextDate = event.target.value
+                setSelectedDate(nextDate)
+                setLoading(Boolean(nextDate))
                 setError('')
                 setMessage('')
+                if (!nextDate) setHorarios([])
               }}
               required
             />

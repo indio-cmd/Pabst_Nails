@@ -1,5 +1,5 @@
 import { CalendarDays, Clock3, LogOut, Scissors, ShieldCheck } from 'lucide-react'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import Brand from './Brand.jsx'
 
 const sections = [

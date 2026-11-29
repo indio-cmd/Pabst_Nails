@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { setAccessToken } from '../api/client.js'
+import { AuthContext } from './auth-context.js'
 
-const AuthContext = createContext(null)
 const TOKEN_STORAGE_KEY = 'pabst-nails-admin-token'
 
 function readStoredToken() {
@@ -48,10 +48,4 @@ export function AuthProvider({ children }) {
   }), [token])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth deve ser usado dentro de AuthProvider')
-  return context
 }

@@ -23,10 +23,9 @@ export default function AppointmentPanel() {
   const [actionError, setActionError] = useState('')
 
   const loadAppointments = useCallback(async () => {
-    setLoading(true)
-    setError('')
     try {
       setAppointments(await getAppointments())
+      setError('')
     } catch (requestError) {
       setError(getApiError(requestError, 'Não foi possível carregar os agendamentos.'))
     } finally {
@@ -34,7 +33,35 @@ export default function AppointmentPanel() {
     }
   }, [])
 
-  useEffect(() => { loadAppointments() }, [loadAppointments])
+  useEffect(() => {
+    let active = true
+
+    getAppointments()
+      .then((result) => {
+        if (active) {
+          setAppointments(result)
+          setError('')
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getApiError(requestError, 'Não foi possível carregar os agendamentos.'))
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function refreshAppointments() {
+    setLoading(true)
+    setError('')
+    loadAppointments()
+  }
 
   async function changeStatus(id, status) {
     setUpdatingId(id)
@@ -53,7 +80,7 @@ export default function AppointmentPanel() {
     <section>
       <div className="admin-section-heading">
         <div><p className="eyebrow">Agenda do salão</p><h1>Agendamentos</h1><p>Consulte e atualize as reservas recebidas.</p></div>
-        <button className="button button-outline" type="button" onClick={loadAppointments} disabled={loading}>Atualizar lista</button>
+        <button className="button button-outline" type="button" onClick={refreshAppointments} disabled={loading}>Atualizar lista</button>
       </div>
       <StatusMessage>{actionError}</StatusMessage>
       {loading && <LoadingState label="Carregando agendamentos..." />}
