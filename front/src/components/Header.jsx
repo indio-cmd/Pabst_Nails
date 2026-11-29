@@ -11,7 +11,8 @@ export default function Header() {
 
   useEffect(() => {
     function updateScrollState() {
-      setIsScrolled(window.scrollY > 24)
+      const nextState = window.scrollY > 24
+      setIsScrolled((currentState) => currentState === nextState ? currentState : nextState)
     }
 
     updateScrollState()
